@@ -220,7 +220,7 @@ public partial class BlockInteractor : MonoBehaviour
         Dragon riddenDragon = GetComponent<FirstPersonPlayer>().RidingOn as Dragon;
         bool aimingBow = selected == BlockWorld.Bow || (selected == BlockWorld.Arrow && HasBow()) ||   // holding the arrows works too
                          (PlayerLook.FormShoots && (selected == BlockWorld.Air || selected == BlockWorld.Arrow));   // a skeleton needs no bow (Transform.cs)
-        bool usesHands = riddenDragon == null && selected != Sponge && selected != Leash && !aimingBow &&
+        bool usesHands = riddenDragon == null && selected != Sponge && selected != Leash && !aimingBow && !(PlayerLook.FormBlinks && selected == BlockWorld.Air) &&
                          !IsWand(selected) && selected != PaintBucket && selected != BuilderWand && selected != CameraItem;
         Vehicle clickedVehicle;
 
@@ -235,6 +235,11 @@ public partial class BlockInteractor : MonoBehaviour
             else if (LookingAtVehicle(out clickedVehicle))
             {
                 PickUpVehicle(clickedVehicle);   // a boat or minecart back into your pocket
+                waitForLetGo = true;
+            }
+            else if (PlayerLook.FormBlinks && selected == BlockWorld.Air)
+            {
+                PlayerLook.VoidBlink(transform, cam);   // a void walker teleports (Transform.cs)
                 waitForLetGo = true;
             }
             else if (aimingBow)

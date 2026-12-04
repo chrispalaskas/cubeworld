@@ -68,6 +68,7 @@ public abstract class Monster : MonoBehaviour
 
         attackTimer = HitSeconds;
         target.Hurt(HitDamage, "A " + Called + " got you!");
+        if (PlayerLook.Thorns) Hit(HitDamage * 2, target.transform.position);   // ouch - crystal spikes! (Transform.cs)
         FirstPersonPlayer player = target.GetComponent<FirstPersonPlayer>();
         if (player != null) player.LaunchUp(4f);   // a little knock into the air
     }
@@ -88,6 +89,94 @@ public abstract class Monster : MonoBehaviour
 
     // Ghosts float right through walls
     protected virtual bool PassesThroughWalls { get { return false; } }
+
+    // Infected by you, as a Parasite (Transform.cs): it's on your side now, and
+    // fights the other monsters
+    public bool Infected { get; private set; }
+    public static int MostMinions { get { return PlayerLook.MostMinions; } }   // more as the parasite evolves
+
+    // Bosses are far too strong to take over
+    public bool Infectable { get { return Hostile && !Infected && !(this is Golem) && !(this is Yeti) && !(this is StarGuardian); } }
+
+    public void Infect()
+    {
+        Infected = true;
+        health = MostHealth * 2;   // the parasite makes it extra tough
+        OnHit();   // (a sleeping mimic wakes up)
+        Light glow = gameObject.AddComponent<Light>();
+        glow.type = LightType.Point;
+        glow.color = new Color(0.4f, 1f, 0.3f);
+        glow.range = 3f;
+        glow.intensity = 1.5f;
+        Villager.SparkleBurst(transform.position + Vector3.up, 10);
+    }
+
+    public static int Minions
+    {
+        get { int n = 0; foreach (Monster m in All) if (m.Infected) n++; return n; }
+    }
+
+    // Parasite power (Z): all your minions come rushing back to you
+    public static int CallMinions(Vector3 at)
+    {
+        int n = 0;
+        foreach (Monster m in All)
+        {
+            if (!m.Infected) continue;
+            Villager.SparkleBurst(m.transform.position + Vector3.up, 6);
+            float turn = n * 60f * Mathf.Deg2Rad;
+            m.transform.position = at + new Vector3(Mathf.Cos(turn), 0.5f, Mathf.Sin(turn)) * 2f;
+            m.fallSpeed = 0f;
+            Villager.SparkleBurst(m.transform.position + Vector3.up, 6);
+            n++;
+        }
+        return n;
+    }
+
+    // A minion's plan: go after the nearest monster, or stay close to you
+    bool MinionGoal(ref Vector3 goal, ref float speed)
+    {
+        Monster foe = null;
+        float best = 14f;
+        foreach (Monster m in All)
+        {
+            if (!m.Hostile || m.Infected || m == this) continue;
+            float d = Vector3.Distance(m.transform.position, transform.position);
+            if (d < best) { best = d; foe = m; }
+        }
+        speed = ChaseSpeed;
+        if (foe != null)
+        {
+            goal = foe.transform.position;
+            attackTimer -= Time.deltaTime;
+            if (best < HitRange + 0.6f && attackTimer <= 0f)
+            {
+                attackTimer = HitSeconds;
+                foe.Hit(HitDamage * PlayerLook.MinionPower, transform.position);
+                Sounds.Thwack(transform.position);
+                if (foe.health <= 0)
+                {
+                    PlayerLook.GainEvolution(2);
+                    // Gobbled up! Its life goes to you (Parasite power)
+                    if (PlayerHealth.Instance != null) PlayerHealth.Instance.Heal(2);
+                    health = Mathf.Min(MostHealth * 2, health + 4);
+                    Villager.SparkleBurst(foe.transform.position + Vector3.up, 8);
+                }
+                else if (foe.Infectable && Minions < MostMinions && Random.value < PlayerLook.SpreadChance)
+                {
+                    // The infection spreads!
+                    foe.Infect();
+                    PlayerLook.GainEvolution(1);
+                    Sounds.Monster("slime", foe.transform.position);
+                    PortalTraveller.Announce("The infection SPREAD! Your minion turned the " + foe.name + " too.");
+                }
+            }
+            return true;
+        }
+        if (Player == null) return false;
+        goal = Player.position;
+        return Vector3.Distance(Player.position, transform.position) > 4f;
+    }
 
     // Frozen solid by a power (Powers.cs) - it can't move for a few seconds
     private float iceUntil;
@@ -193,11 +282,15 @@ public abstract class Monster : MonoBehaviour
         Vector3 toPlayer = Vector3.zero;
         chasing = false;
 
-        if (!Hostile)
+        if (Infected)
+        {
+            chasing = MinionGoal(ref goal, ref speed);
+        }
+        else if (!Hostile)
         {
             chasing = AnimalGoal(ref goal, ref speed);
         }
-        else if (target != null && !target.Dead && !Effects.Invisible && !PlayerLook.MonstersIgnoreYou)   // (it can't see you if you're invisible!)
+        else if (target != null && !target.Dead && !Effects.Invisible && !PlayerLook.MonstersIgnoreYou && !Mods.FriendlyMonsters)   // (it can't see you if you're invisible!)
         {
             toPlayer = target.transform.position - me;
             float flat = new Vector2(toPlayer.x, toPlayer.z).magnitude;
@@ -342,7 +435,7 @@ public abstract class Monster : MonoBehaviour
         if (fallSpeed <= 0f && Solid(x, below, z) && p.y <= below + 0.51f)
         {
             p.y = below + 0.5f;
-            fallSpeed = 0f;
+            fallSpeed = Mods.HoppyCreatures && !Flies && enabled ? Random.Range(4f, 6f) : 0f;   // boing! (Mods.cs)
             transform.position = p;
             return;
         }
@@ -432,6 +525,8 @@ public abstract class Monster : MonoBehaviour
 
     // --- Getting hit ---
 
+    public bool Beaten { get { return health <= 0; } }
+
     public void Hit(int damage, Vector3 from)
     {
         if (health <= 0) return;   // already on its way out
@@ -469,6 +564,11 @@ public abstract class Monster : MonoBehaviour
 
         if (Hostile) Achievements.Unlock("monster");
         DropLoot();
+        if (Mods.TreasureMonsters && Hostile && !Infected)
+        {
+            Drop(BlockWorld.Gold, Random.Range(1, 3));
+            if (Random.value < 0.25f) Drop(BlockWorld.Diamond, 1);
+        }
         OnDefeated();
         Destroy(gameObject);
     }
@@ -768,6 +868,7 @@ public class MonsterShot : MonoBehaviour
             {
                 if (Vector3.Distance(transform.position, target.transform.position + Vector3.up * target.AimHeight) > target.HitSize + 0.3f) continue;
                 target.Hit(damage, transform.position - velocity);
+                if (Mods.TeleportArrows && kind == Kind.PlayerArrow) ModEffects.ArrowTeleport(transform.position);
                 if (Mods.ExplosiveArrows && kind == Kind.PlayerArrow) Blow();
                 Sounds.Thwack(transform.position);
                 if (target.Hostile) Achievements.Unlock("bow");
@@ -796,6 +897,7 @@ public class MonsterShot : MonoBehaviour
             Wallet.Earn(1, "Bullseye!");
             Achievements.Unlock("target");
         }
+        if (solid && kind == Kind.PlayerArrow && Mods.TeleportArrows) ModEffects.ArrowTeleport(transform.position - velocity.normalized * 0.6f);
         if (solid && kind == Kind.PlayerArrow && Mods.ExplosiveArrows) { Blow(); return; }
         if (solid || Time.time > dies) Destroy(gameObject);
     }

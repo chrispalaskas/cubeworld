@@ -101,7 +101,7 @@ public class PlayerHealth : MonoBehaviour
         }
 
         // ...a full tummy heals you, an empty one hurts
-        healTimer -= Time.deltaTime;
+        healTimer -= Time.deltaTime * (Mods.FastHealing ? 4f : 1f);
         if (healTimer <= 0f)
         {
             healTimer = food >= 16 ? HealSeconds : StarveSeconds;
@@ -128,7 +128,7 @@ public class PlayerHealth : MonoBehaviour
         }
 
         // Holding your breath under water
-        if (HeadUnderWater() && !Effects.Gills)   // (a water breathing potion means no drowning)
+        if (HeadUnderWater() && !Effects.Gills && !PlayerLook.BreathesWater && !Mods.Gills)   // (a water breathing potion means no drowning)
         {
             breath -= Time.deltaTime;
             if (breath <= 0f)
@@ -165,6 +165,7 @@ public class PlayerHealth : MonoBehaviour
     {
         if (Dead || amount <= 0) return;
         if (Mods.CantGetHurt && !how.Contains("out of the world")) return;   // (Mods.cs)
+        if (PlayerLook.Shielded && !how.Contains("out of the world")) return;   // the Crystal Shield (SecretMoves.cs)
         if ((PlayerLook.Fireproof || Mods.Fireproof) && (how.Contains("fire") || how.Contains("lava") || how.Contains("burnt"))) return;   // a fire imp (Transform.cs)
         if (PlayerLook.SoftLanding && how.Contains("fell from")) return;    // cats land on their feet
         if (PlayerLook.Fluffy) amount = Mathf.CeilToInt(amount / 2f);      // a fluffy sheep
@@ -189,6 +190,14 @@ public class PlayerHealth : MonoBehaviour
         Sounds.Ouch(transform.position);
         if (health > 0)
         {
+            Remember();
+            return;
+        }
+
+        // A phoenix rises again from the flames! (Transform.cs)
+        if (PlayerLook.RiseAgain())
+        {
+            health = MostHealth;
             Remember();
             return;
         }

@@ -84,6 +84,7 @@ public class GameBootstrap : MonoBehaviour
             FireflySwarms.Begin(world);
             JellySwarm.Begin(world);
             MeteorShower.Begin(world);
+            AdventurerCamp.Begin(world);   // other people, mining and fighting monsters
         }
         Vehicle.LoadAll(world);
         if (WorldMenu.Survival && WorldMenu.CurrentPlace != WorldSaves.MagicLand && WorldMenu.CurrentPlace != WorldSaves.CandyLand)

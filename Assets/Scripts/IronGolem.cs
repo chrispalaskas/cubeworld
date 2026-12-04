@@ -48,7 +48,7 @@ public class IronGolem : Monster
             float best = 14f;
             foreach (Monster monster in All)
             {
-                if (!monster.Hostile) continue;
+                if (!monster.Hostile || monster.Infected) continue;
                 float d = Vector3.Distance(monster.transform.position, transform.position);
                 bool nearHome = Vector3.Distance(new Vector3(monster.transform.position.x, Post.y, monster.transform.position.z), Post) < 22f;
                 if (d < best && nearHome) { best = d; foe = monster; }

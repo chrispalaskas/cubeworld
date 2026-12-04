@@ -294,8 +294,24 @@ public partial class PlayerLook : MonoBehaviour
 
     private bool switchedForDressing;
 
+    private static GUIStyle minionText;
+
     void OnGUI()
     {
+        // How many minions you've got, as a parasite
+        if (FormInfects && !Dressing)
+        {
+            if (minionText == null) minionText = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold };
+            minionText.normal.textColor = new Color(0.5f, 1f, 0.4f);
+            GUI.Label(new Rect(Screen.width / 2f - 200f, 40f, 600f, 26f), StageName + "   Minions: " + Monster.Minions + " / " + Monster.MostMinions + "   (Z: call them)", minionText);
+            GUI.Label(new Rect(Screen.width / 2f - 200f, 62f, 600f, 26f), EvolveProgress, minionText);
+        }
+        if (MoveStatus != "" && !Dressing)
+        {
+            if (minionText == null) minionText = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold };
+            minionText.normal.textColor = new Color(0.6f, 0.85f, 1f);
+            GUI.Label(new Rect(Screen.width / 2f - 200f, 40f, 600f, 26f), MoveStatus, minionText);
+        }
         if (!Dressing) return;
         if (title == null) title = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
 

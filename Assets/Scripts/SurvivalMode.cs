@@ -284,6 +284,12 @@ public partial class BlockInteractor
         }
 
         ItemDrop.Spawn(AsItem(block), Mods.DoubleDrops ? 2 : 1, at);
+        if (Mods.GoldRush && block == BlockWorld.Stone)
+        {
+            float luck = Random.value;
+            if (luck < 0.04f) { ItemDrop.Spawn(AsItem(BlockWorld.Diamond), 1, at); PortalTraveller.Announce("Gold Rush - a DIAMOND!"); }
+            else if (luck < 0.2f) ItemDrop.Spawn(AsItem(BlockWorld.Gold), 1, at);
+        }
 
         if (block == BlockWorld.Leaves && Random.Range(0, AppleChance) == 0)
             ItemDrop.Spawn(Apple, 1, at);
@@ -316,10 +322,23 @@ public partial class BlockInteractor
     // Left click with no sword: bonk a monster, or catch a chicken for dinner
     bool Punch()
     {
-        MonoBehaviour target = AnimalInSights(3.5f, true);
+        MonoBehaviour target = AnimalInSights(PlayerLook.FormInfects ? PlayerLook.InfectReach : 3.5f, true);
 
         Monster monster = target as Monster;
         if (monster is Pet && ((Pet)monster).Tamed) return false;   // don't bop your own pet!
+        if (monster != null && PlayerLook.FormInfects && monster.Infectable)
+        {
+            // A parasite doesn't punch - it takes over! (Transform.cs)
+            squeezeTime = 0.15f;
+            if (Monster.Minions >= Monster.MostMinions) { PortalTraveller.Announce("You can only control " + Monster.MostMinions + " monsters at once!"); return true; }
+            monster.Infect();
+            int more = PlayerLook.InfectionWave(monster.transform.position);   // a Hive Queen gets everyone nearby!
+            PlayerLook.GainEvolution(1 + more);
+            Sounds.Monster("slime", monster.transform.position);
+            PortalTraveller.Announce(more > 0 ? "INFECTION WAVE! You took over " + (more + 1) + " monsters at once!"
+                                              : "You infected the " + monster.name + "! It's on YOUR side now, and fights the other monsters.");
+            return true;
+        }
         if (monster != null)
         {
             squeezeTime = 0.15f;

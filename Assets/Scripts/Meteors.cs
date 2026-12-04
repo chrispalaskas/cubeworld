@@ -31,7 +31,7 @@ public class MeteorShower : MonoBehaviour
 
         // A new night - is there a shower tonight?
         bool night = DayNight.IsNight;
-        if (night && !wasNight && Random.value < Chance) StartShower();
+        if (night && !wasNight && (Mods.MeteorStorm || Random.value < Chance)) StartShower();
         wasNight = night;
 
         // Found one that came down?

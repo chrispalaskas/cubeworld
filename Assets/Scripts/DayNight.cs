@@ -128,7 +128,7 @@ public class DayNight : MonoBehaviour
         moon.transform.rotation = Quaternion.Euler(time * 360f + 180f, -30f, 0f);
         moon.intensity = (1f - daylight) * 0.35f;
 
-        RenderSettings.ambientIntensity = Mods.NightVision ? Mathf.Max(ambientWas, 1.3f) : Mathf.Lerp(0.25f, ambientWas, daylight);
+        RenderSettings.ambientIntensity = Mods.NightVision || PlayerLook.SeesInDark ? Mathf.Max(ambientWas, 1.3f) : Mathf.Lerp(0.25f, ambientWas, daylight);
         if (sky != null && sky.HasProperty("_Exposure"))
             sky.SetFloat("_Exposure", Mathf.Lerp(0.08f, 1.3f, daylight));
 

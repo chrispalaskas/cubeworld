@@ -98,7 +98,7 @@ public class Owl : Monster
         hootTimer = 2f;
         foreach (Monster monster in All)
         {
-            if (!monster.Hostile || monster is Mimic) continue;   // (even owls get fooled by mimics!)
+            if (!monster.Hostile || monster.Infected || monster is Mimic) continue;   // (even owls get fooled by mimics!)
             if (Vector3.Distance(monster.transform.position, me.position) > 16f) continue;
             if (Time.time < warnedAt + 20f) return;
             warnedAt = Time.time;

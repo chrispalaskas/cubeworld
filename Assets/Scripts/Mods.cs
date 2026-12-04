@@ -39,6 +39,18 @@ public static class Mods
         { "slowmo",   "Slow Motion",       "Everything happens in slow motion..." },
         { "madness",  "Monster Madness",   "Three times as many monsters - if you dare! (survival)" },
         { "powers",   "My Powers",         "Make your own super powers in the Power Maker - then press R, F or X" },
+        { "doublejump", "Double Jump",     "Press Space again in the air for a second jump" },
+        { "gills",    "Gills",             "Breathe under water - you never drown" },
+        { "healing",  "Fast Healing",      "Your hearts come back four times as fast (survival)" },
+        { "friendly", "Friendly Monsters", "Monsters are still about, but they leave you alone" },
+        { "goldrush", "Gold Rush",         "Breaking stone sometimes gives you gold - or even diamonds! (survival)" },
+        { "treasure", "Treasure Monsters", "Beaten monsters drop gold, and sometimes diamonds (survival)" },
+        { "meteors",  "Meteor Storm",      "A meteor shower every single night" },
+        { "storm",    "Forever Storm",     "Thunder and lightning that never stops!" },
+        { "teleport", "Teleport Arrows",   "Whoosh! You teleport to wherever your arrow lands" },
+        { "swimmer",  "Super Swimmer",     "Swim three times as fast" },
+        { "disco",    "Disco Monsters",    "Every creature flashes all the colours of the rainbow" },
+        { "hoppy",    "Hoppy Creatures",   "Every animal and monster bounces about like a bunny" },
     };
 
     public static int Count { get { return All.GetLength(0); } }
@@ -86,11 +98,26 @@ public static class Mods
     public static bool SlowMotion     { get { return On("slowmo"); } }
     public static bool MonsterMadness { get { return On("madness"); } }
     public static bool MyPowers       { get { return On("powers"); } }
+    public static bool DoubleJump     { get { return On("doublejump"); } }
+    public static bool Gills          { get { return On("gills"); } }
+    public static bool FastHealing    { get { return On("healing"); } }
+    public static bool FriendlyMonsters { get { return On("friendly"); } }
+    public static bool GoldRush       { get { return On("goldrush"); } }
+    public static bool TreasureMonsters { get { return On("treasure"); } }
+    public static bool MeteorStorm    { get { return On("meteors"); } }
+    public static bool ForeverStorm   { get { return On("storm"); } }
+    public static bool TeleportArrows { get { return On("teleport"); } }
+    public static bool SuperSwimmer   { get { return On("swimmer"); } }
+    public static bool DiscoMonsters  { get { return On("disco"); } }
+    public static bool HoppyCreatures { get { return On("hoppy"); } }
 
     // --- The Mods screen ---
 
     public static bool ScreenOpen { get; private set; }
     private static GUIStyle title, nameStyle, aboutStyle;
+    const int PerPage = 30;
+    private static int page;
+    static int Pages { get { return (Count + PerPage - 1) / PerPage; } }
 
     public static void OpenScreen()
     {
@@ -123,7 +150,9 @@ public static class Mods
         GUI.color = before;
 
         const float width = 1056f;
-        float height = 120f + ((Count + 2) / 3) * 62f;
+        page = Mathf.Clamp(page, 0, Pages - 1);
+        int first = page * PerPage, shown = Mathf.Min(PerPage, Count - first);
+        float height = 120f + (PerPage / 3) * 62f;
         float scale = Mathf.Min(1f, (Screen.width - 24f) / width, (Screen.height - 24f) / height);
         Matrix4x4 old = GUI.matrix;
         GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - width * scale) / 2f, (Screen.height - height * scale) / 2f, 0f),
@@ -133,9 +162,10 @@ public static class Mods
         GUI.Label(new Rect(0, 10, width, 34), "MODS", title);
         GUI.Label(new Rect(0, 44, width, 20), "Click a switch to turn it on or off. Mix them up!", new GUIStyle(aboutStyle) { alignment = TextAnchor.MiddleCenter });
 
-        for (int i = 0; i < Count; i++)
+        for (int n = 0; n < shown; n++)
         {
-            Rect card = new Rect(16 + (i % 3) * 344, 72 + (i / 3) * 62, 336, 56);
+            int i = first + n;
+            Rect card = new Rect(16 + (n % 3) * 344, 72 + (n / 3) * 62, 336, 56);
             bool on = IsOn(i);
             GUI.color = on ? new Color(0.35f, 0.85f, 0.4f) : new Color(0.35f, 0.35f, 0.4f);
             GUI.DrawTexture(card, Texture2D.whiteTexture);
@@ -152,7 +182,13 @@ public static class Mods
         float bottom = height - 44;
         if (GUI.Button(new Rect(16, bottom, 200, 34), "Turn them all off")) AllOff();
         if (GUI.Button(new Rect(232, bottom, 240, 34), "Power Maker - make your powers!")) Powers.MakerOpen = true;
-        GUI.Label(new Rect(490, bottom + 6, 260, 24), "O or Esc: back to the game", aboutStyle);
+        if (Pages > 1)
+        {
+            if (GUI.Button(new Rect(490, bottom, 50, 34), "<")) page = (page + Pages - 1) % Pages;
+            GUI.Label(new Rect(545, bottom + 2, 110, 30), "Page " + (page + 1) + " / " + Pages, new GUIStyle(nameStyle) { alignment = TextAnchor.MiddleCenter });
+            if (GUI.Button(new Rect(660, bottom, 50, 34), ">")) page = (page + 1) % Pages;
+        }
+        GUI.Label(new Rect(width - 216, bottom - 22, 200, 20), "O or Esc: back to the game", aboutStyle);
         if (GUI.Button(new Rect(width - 216, bottom, 200, 34), "Play!")) CloseScreen();
         GUI.matrix = old;
     }

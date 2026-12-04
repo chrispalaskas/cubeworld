@@ -67,8 +67,16 @@ public class Weather : MonoBehaviour
     {
         bool paused = BlockInteractor.InventoryOpen || Cursor.lockState != CursorLockMode.Locked;
 
+        // The Forever Storm mod: it's always stormy
+        if (Mods.ForeverStorm && sky != Sky.Storm)
+        {
+            sky = Sky.Storm;
+            nextLightning = Time.time + 2f;
+            PortalTraveller.Announce("A FOREVER STORM! (Forever Storm mod)");
+        }
+
         // Time for a change?
-        if (!paused && Time.time > changeAt)
+        if (!paused && Time.time > changeAt && !Mods.ForeverStorm)
         {
             float roll = Random.value;
             sky = sky != Sky.Clear ? Sky.Clear : roll < 0.6f ? Sky.Rain : Sky.Storm;

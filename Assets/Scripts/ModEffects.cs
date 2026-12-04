@@ -48,6 +48,49 @@ public class ModEffects : MonoBehaviour
         }
     }
 
+    void LateUpdate()
+    {
+        // Disco Monsters: every creature flashes rainbow colours
+        if (Mods.DiscoMonsters)
+        {
+            if (disco == null) disco = new MaterialPropertyBlock();
+            foreach (Monster m in Monster.All)
+            {
+                if (m == null || !m.enabled) continue;   // (not your transform disguise)
+                Color c = Color.HSVToRGB(Mathf.Repeat(Time.time * 0.5f + m.GetInstanceID() * 0.13f, 1f), 0.8f, 1f);
+                disco.SetColor("_BaseColor", c);
+                disco.SetColor("_Color", c);
+                foreach (Renderer part in m.GetComponentsInChildren<Renderer>()) part.SetPropertyBlock(disco);
+                discoOn = true;
+            }
+        }
+        else if (discoOn)
+        {
+            discoOn = false;
+            foreach (Monster m in Monster.All)
+                if (m != null) foreach (Renderer part in m.GetComponentsInChildren<Renderer>()) part.SetPropertyBlock(null);
+        }
+    }
+    private MaterialPropertyBlock disco;
+    private bool discoOn;
+
+    // Teleport Arrows: whoosh - you're where your arrow landed
+    public static void ArrowTeleport(Vector3 at)
+    {
+        BlockWorld world = BlockWorld.Instance;
+        if (world == null || BlockInteractor.Me == null) return;
+        Vector3Int spot = Vector3Int.RoundToInt(at);
+        // Find room to stand: up out of anything solid, then down onto the ground
+        for (int up = 0; up < 6 && (world.GetBlock(spot.x, spot.y, spot.z) != BlockWorld.Air || world.GetBlock(spot.x, spot.y + 1, spot.z) != BlockWorld.Air); up++)
+            spot += Vector3Int.up;
+        if (world.GetBlock(spot.x, spot.y, spot.z) != BlockWorld.Air || world.GetBlock(spot.x, spot.y + 1, spot.z) != BlockWorld.Air) return;
+        Transform me = BlockInteractor.Me.transform;
+        Villager.SparkleBurst(me.position + Vector3.up, 10);
+        me.GetComponent<FirstPersonPlayer>().Teleport(new Vector3(spot.x, spot.y - 0.5f, spot.z));
+        Villager.SparkleBurst(me.position + Vector3.up, 10);
+        Sounds.Whoosh(me.position);
+    }
+
     void OnDestroy()
     {
         Time.timeScale = 1f;

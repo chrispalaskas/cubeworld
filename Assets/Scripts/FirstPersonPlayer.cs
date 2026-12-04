@@ -4,6 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(CharacterController))]
 public class FirstPersonPlayer : MonoBehaviour
 {
+    private bool doubleJumped;   // (the Double Jump mod)
     [Header("Movement")]
     public float walkSpeed = 6f;
     public float jumpSpeed = 7f;
@@ -262,10 +263,17 @@ public class FirstPersonPlayer : MonoBehaviour
             else if (Mods.BouncyGround || PlayerLook.FormBounces)
                 verticalSpeed = jumpSpeed * 1.1f;   // boing boing boing!
         }
+        else if (Mods.DoubleJump && spacePressed && !doubleJumped)
+        {
+            doubleJumped = true;   // a second jump, in mid-air (Mods.cs)
+            verticalSpeed = jumpSpeed * (Mods.SuperJump ? 1.9f : 1f);
+            Villager.SparkleBurst(transform.position, 5);
+        }
         else
         {
             verticalSpeed -= Gravity * Time.deltaTime;
         }
+        if (controller.isGrounded || swimming || onLadder) doubleJumped = false;
 
         // Walked into fire? Ouch! A hop up out of it
         PlayerHealth health = PlayerHealth.Instance;   // only in survival worlds
